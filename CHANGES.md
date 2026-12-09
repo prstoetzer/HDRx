@@ -1,7 +1,14 @@
 # Changes
 
-## 0.1.2 (2026-11-29)
+## 0.1.2 (2026-12-09)
 
+- The first release on GitHub, with the app built by GitHub Actions: for Macs
+  with Apple silicon and macOS 15 or later.
+- Builds with Homebrew's current libusb. Homebrew's airspy and airspyhf name
+  the include folder of the libusb they were built with in their pkg-config
+  files; once libusb is upgraded that folder is gone, and CMake stopped there.
+- The build checks that every library in the app runs on the macOS version
+  the app says it needs.
 - Retina displays: the interface was drawn at half size in one corner,
   clipped, and clicks landed beside what they pointed at. The drawing is now
   scaled to the display's pixels each frame, as Dear ImGui's own SDL_Renderer
