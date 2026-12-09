@@ -6,6 +6,10 @@ that lead outside the bundle, and sign the result (ad hoc).
     bundle_dylibs.py HDRx.app [--also LIB ...]   bundle, rewrite, sign
     bundle_dylibs.py HDRx.app --check-only       report what the bundle loads
 
+The check also compares the oldest macOS each file runs on with the app's
+LSMinimumSystemVersion: a library built for a newer macOS than the app claims
+would stop the app at launch there.
+
 The Mach-O load commands are read here in Python; the changes are made with
 install_name_tool and codesign (override with $INSTALL_NAME_TOOL, $CODESIGN).
 Works with the Python 3.9 that comes with the Xcode command line tools.
@@ -13,6 +17,7 @@ Works with the Python 3.9 that comes with the Xcode command line tools.
 
 import argparse
 import os
+import plistlib
 import shutil
 import stat
 import struct
@@ -27,6 +32,9 @@ LC_RPATH = 0x1C | LC_REQ_DYLD
 LC_REEXPORT_DYLIB = 0x1F | LC_REQ_DYLD
 LC_LAZY_LOAD_DYLIB = 0x20
 LC_LOAD_UPWARD_DYLIB = 0x23 | LC_REQ_DYLD
+LC_VERSION_MIN_MACOSX = 0x24
+LC_BUILD_VERSION = 0x32
+PLATFORM_MACOS = 1
 DEP_CMDS = (LC_LOAD_DYLIB, LC_LOAD_WEAK_DYLIB, LC_REEXPORT_DYLIB, LC_LAZY_LOAD_DYLIB, LC_LOAD_UPWARD_DYLIB)
 
 MH_MAGIC, MH_MAGIC_64 = 0xFEEDFACE, 0xFEEDFACF
@@ -45,6 +53,7 @@ class MachO:
         self.deps = []      # install names, in load order, without duplicates
         self.rpaths = []    # LC_RPATH entries, duplicates kept (each needs its own delete)
         self.filetype = None
+        self.minos = None   # the oldest macOS it runs on, (major, minor, patch); the newest of all slices
         with open(path, "rb") as f:
             data = f.read()
         magic = struct.unpack(">I", data[:4])[0]
@@ -94,7 +103,30 @@ class MachO:
                     self.rpaths.append(s)
                 elif s not in self.deps:
                     self.deps.append(s)
+            elif cmd == LC_BUILD_VERSION:
+                platform, minos = struct.unpack("<II", d[off + 8:off + 16])
+                if platform == PLATFORM_MACOS:
+                    self._needs(minos)
+            elif cmd == LC_VERSION_MIN_MACOSX:
+                self._needs(struct.unpack("<I", d[off + 8:off + 12])[0])
             off += size
+
+    def _needs(self, packed):
+        v = (packed >> 16, (packed >> 8) & 0xFF, packed & 0xFF)
+        if self.minos is None or v > self.minos:
+            self.minos = v
+
+
+def version_str(v):
+    return "%d.%d" % v[:2] if v[2] == 0 else "%d.%d.%d" % v
+
+
+def parse_version(s):
+    try:
+        parts = [int(p) for p in str(s).strip().split(".")[:3]]
+    except ValueError:
+        return None
+    return tuple(parts + [0] * (3 - len(parts))) if parts else None
 
 
 def is_macho(path):
@@ -320,18 +352,34 @@ class Bundler:
         run([self.codesign, "--force", "--sign", "-", "--timestamp=none", self.app], quiet=True)
         run([self.codesign, "--verify", "--deep", "--strict", self.app], quiet=True)
 
+    def min_macos(self):
+        """The app's LSMinimumSystemVersion, or None."""
+        plist = os.path.join(self.app, "Contents", "Info.plist")
+        if not os.path.isfile(plist):
+            return None
+        with open(plist, "rb") as f:
+            return parse_version(plistlib.load(f).get("LSMinimumSystemVersion", ""))
+
     def check(self):
-        """Every file in the bundle must load only system libraries or bundled copies."""
+        """Every file in the bundle must load only system libraries or bundled copies,
+        and run on the macOS that the app's Info.plist names."""
         bad = []
         files = self.executables()
         if os.path.isdir(self.fw):
             files += [os.path.join(self.fw, n) for n in sorted(os.listdir(self.fw))
                       if not os.path.islink(os.path.join(self.fw, n)) and is_macho(os.path.join(self.fw, n))]
         names = set(os.listdir(self.fw)) if os.path.isdir(self.fw) else set()
-        print("%-34s %s" % ("file", "loads"))
+        claimed = self.min_macos()
+        newest = None
+        print("%-46s %-6s %s" % ("file", "macOS", "loads"))
         for f in files:
             m = MachO(f)
             rel = os.path.relpath(f, self.app)
+            if m.minos is not None:
+                newest = m.minos if newest is None else max(newest, m.minos)
+                if claimed is not None and m.minos > claimed:
+                    bad.append("%s needs macOS %s, but the app's Info.plist says it runs on %s"
+                               % (rel, version_str(m.minos), version_str(claimed)))
             ok = []
             for d in m.deps:
                 if is_system(d):
@@ -348,13 +396,17 @@ class Bundler:
                     bad.append("%s searches %s" % (rel, rp))
             if m.id is not None and os.path.dirname(f) == self.fw and not m.id.startswith(FRAMEWORKS_REF):
                 bad.append("%s has the install name %s" % (rel, m.id))
-            print("%-34s %s" % (rel, ", ".join(ok) if ok else "(system libraries only)"))
+            print("%-46s %-6s %s" % (rel, version_str(m.minos) if m.minos else "?",
+                                     ", ".join(ok) if ok else "(system libraries only)"))
         # dlopen()ed, so no load command says so: sdl2-compat needs SDL3 next to it
         if "libSDL2-2.0.0.dylib" in names and "libSDL3.dylib" not in names:
             with open(os.path.join(self.fw, "libSDL2-2.0.0.dylib"), "rb") as f:
                 if b"libSDL3" in f.read():
                     bad.append("Frameworks has sdl2-compat (libSDL2-2.0.0.dylib) but not libSDL3.dylib, "
                                "which it loads at run time (bundle it with --also)")
+        if newest is not None:
+            print("\nThe newest macOS any file needs: %s. Info.plist: %s."
+                  % (version_str(newest), version_str(claimed) if claimed else "no LSMinimumSystemVersion"))
         if bad:
             print("\nProblems:\n  " + "\n  ".join(bad))
             return 1

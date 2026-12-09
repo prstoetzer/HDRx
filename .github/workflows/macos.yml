@@ -1,0 +1,120 @@
+# Builds HDRx.app on GitHub's macOS runners with tools/macos/build_app.sh, the
+# same script as on your own Mac: Homebrew's libraries, the unit tests, the
+# check that the app loads nothing from outside itself, and decoding the two
+# recordings in samples/. Each run keeps the zipped app for 30 days (Artifacts,
+# on the run's page). Pushing a tag v<version> also publishes it as a release,
+# with the notes taken from that version's entry in CHANGES.md.
+#
+# macos-15 is the oldest macOS GitHub still runs. Homebrew builds its
+# libraries for the macOS they are installed on, so the app runs on macOS 15
+# and later. Homebrew no longer makes Intel packages, so there is no Intel build.
+
+name: macOS app
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths-ignore: ['**.md', 'docs/**']
+  pull_request:
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+jobs:
+  build:
+    name: Build HDRx.app (Apple silicon)
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      HOMEBREW_NO_INSTALL_CLEANUP: 1
+      HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: 1
+      HOMEBREW_NO_ENV_HINTS: 1
+    outputs:
+      version: ${{ steps.app.outputs.version }}
+      min_macos: ${{ steps.app.outputs.min_macos }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Check the tag against the version
+        if: github.ref_type == 'tag'
+        run: |
+          version="$(sed -n 's/^project(hdrx VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)"
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, but CMakeLists.txt says version $version"
+            exit 1
+          fi
+          python3 tools/macos/release_notes.py "$version" > /dev/null
+
+      - name: Build, test and package
+        run: tools/macos/build_app.sh --clean
+
+      - name: Describe the app
+        id: app
+        run: |
+          plist=dist/HDRx.app/Contents/Info.plist
+          version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")"
+          min_macos="$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$plist")"
+          zip="dist/HDRx-$version-macos-arm64.zip"
+          [ -f "$zip" ] || { echo "::error::$zip is missing"; exit 1; }
+          codesign --verify --deep --strict dist/HDRx.app
+          size="$(du -k "$zip" | awk '{printf "%.1f MB", $1 / 1024}')"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "min_macos=$min_macos" >> "$GITHUB_OUTPUT"
+          echo "**HDRx $version** for Apple silicon, macOS $min_macos and later: \`$(basename "$zip")\`, $size" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the app
+        uses: actions/upload-artifact@v7
+        with:
+          name: HDRx-${{ steps.app.outputs.version }}-macos-arm64
+          path: dist/HDRx-${{ steps.app.outputs.version }}-macos-arm64.zip
+          if-no-files-found: error
+          compression-level: 0
+
+      - name: Keep the build logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-logs
+          path: build-macos/*.log
+          if-no-files-found: ignore
+
+  release:
+    name: Publish the release
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+      VERSION: ${{ needs.build.outputs.version }}
+      MIN_MACOS: ${{ needs.build.outputs.min_macos }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: HDRx-${{ needs.build.outputs.version }}-macos-arm64
+          path: dist
+
+      - name: Publish
+        run: |
+          python3 tools/macos/release_notes.py "$VERSION" "$MIN_MACOS" > notes.md
+          zip="dist/HDRx-$VERSION-macos-arm64.zip"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$TAG" "$zip" --clobber --repo "$GITHUB_REPOSITORY"
+            gh release edit "$TAG" --notes-file notes.md --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" "$zip" --verify-tag --title "HDRx $VERSION" \
+              --notes-file notes.md --repo "$GITHUB_REPOSITORY"
+          fi
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY"

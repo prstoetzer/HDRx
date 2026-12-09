@@ -186,6 +186,8 @@ if out="$(DYLD_PRINT_LIBRARIES=1 "$app/Contents/MacOS/HDRx" --check --config-dir
 else
     echo "$out" | grep -v "^dyld" | tail -n 5 >&2
     if echo "$out" | grep -q "Library not loaded"; then die "HDRx cannot find a library"; fi
+    # GitHub's macOS runners have a screen, so in a GitHub Actions build the check has to pass
+    if [ "${GITHUB_ACTIONS:-}" = true ]; then die "HDRx --check failed"; fi
     echo "  (HDRx --check failed with the messages above. Over ssh, with no screen, that is expected;"
     echo "   at the Mac itself it is a problem: please send those lines.)"
 fi
@@ -241,7 +243,8 @@ if [ "$do_install" = 1 ]; then
 fi
 
 where="${dest:-$dist}"
-printf '\n%sDone.%s HDRx %s for %s.\n\n' "$green" "$off" "$version" "$arch"
+min_macos="$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$app/Contents/Info.plist" 2>/dev/null || echo "$macos_major.0")"
+printf '\n%sDone.%s HDRx %s for %s, macOS %s and later.\n\n' "$green" "$off" "$version" "$arch" "$min_macos"
 echo "  Open the app:          open \"$where/HDRx.app\""
 echo "  Try it without a radio: drag samples/sample_1488375.cu8 onto the HDRx window"
 echo "  Command line receiver: \"$where/HDRx.app/Contents/MacOS/hdrx-cli\" --help"

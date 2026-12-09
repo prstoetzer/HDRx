@@ -13,6 +13,16 @@ with Dear ImGui on SDL. There is also a command line receiver, `hdrx`.
 
 ![HDRx playing WAAA-FM HD1](docs/screenshots/fm_hd1.png)
 
+## Download
+
+For a Mac with Apple silicon and macOS 15 or later, the
+[latest release](https://github.com/prstoetzer/HDRx/releases/latest) has the
+app: download `HDRx-<version>-macos-arm64.zip`, unzip it, and move HDRx.app to
+Applications. It is signed ad hoc, not with an Apple Developer ID, so macOS
+blocks it the first time you open it; see
+[Copying the app to another Mac](#copying-the-app-to-another-mac) for the way
+past that. On an Intel Mac or an older macOS, build it yourself (below).
+
 ## Build it
 
 On an Apple silicon Mac (Intel works too), in Terminal:
@@ -227,7 +237,7 @@ newer macOS (Homebrew builds its libraries for the macOS it runs on). It is
 signed ad hoc, not with an Apple Developer ID, so a copy that came over the
 internet or AirDrop is blocked by Gatekeeper the first time. Try to open it,
 then click **Open Anyway** in System Settings > Privacy & Security; or clear
-the quarantine flag:
+the quarantine flag, which is the way if macOS says the app is damaged:
 
 ```sh
 xattr -dr com.apple.quarantine /Applications/HDRx.app
@@ -273,6 +283,10 @@ What has been checked, and how:
 - **The Mac packaging**: `bundle_dylibs.py` was run against the arm64 Homebrew
   bottles of these libraries and checked with LLVM's Mach-O tools; the build
   script's steps were exercised with stand-ins for the macOS commands.
+- **Every change** pushed to GitHub is built on GitHub's macOS 15 runners with
+  `build_app.sh`: the unit tests, the check that the app loads nothing from
+  outside itself and that every library runs on the macOS the app claims, a
+  window opened with `HDRx --check`, and both recordings decoded.
 
 `tests/ui_smoke.script` is an example of the scripts that drive the app
 (`HDRx --iq samples/sample_1488375.cu8 --autotest tests/ui_smoke.script`); the
@@ -310,9 +324,29 @@ report) are the places to look.
 | `app/` | the app |
 | `cli/` | the command line receiver |
 | `tests/` | unit and decode tests |
-| `tools/macos/` | the build script, library bundler, Info.plist and icon |
+| `tools/macos/` | the build script, library bundler, Info.plist, icon and release notes |
+| `.github/workflows/` | the GitHub build: the app for every change, and the releases |
 | `tools/testsignals/` | synthetic HD Radio stations and band recordings (GNU Radio + gr-nrsc5) |
 | `third_party/` | nrsc5, FAAD2 with the HDC patch, Dear ImGui, stb, fonts |
+
+## Releases
+
+GitHub builds the app for every change pushed to `main`
+(`.github/workflows/macos.yml`, with the same `build_app.sh`); the zipped app
+stays on the run's page, under Artifacts, for 30 days. To publish a version:
+
+1. set it in `CMakeLists.txt` (`project(hdrx VERSION ...)`);
+2. add its entry at the top of `CHANGES.md` (`## 0.1.3 (date)`), which becomes
+   the release notes;
+3. commit, tag, and push both:
+
+```sh
+git tag v0.1.3
+git push origin main v0.1.3
+```
+
+The workflow checks that the tag matches the version, builds and tests the
+app, and publishes the release with `HDRx-0.1.3-macos-arm64.zip` attached.
 
 ## License
 
