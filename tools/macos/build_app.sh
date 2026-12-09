@@ -158,8 +158,11 @@ python3 "$here/bundle_dylibs.py" "$app" $also
 # ------------------------------------------------------------------ checks
 step "Checking the app"
 leak() {
-    # the dyld log of a run; any library from outside the bundle and the system is a problem
-    grep -E "^dyld\[[0-9]+\]: " | sed 's/^dyld\[[0-9]*\]: //' | grep -vE "^(/usr/lib/|/System/|/Library/Apple/|$app/)" || true
+    # the dyld log of a run: "dyld[pid]: /path", or on macOS 15 "dyld[pid]: <uuid> /path"
+    # (its other lines, such as "move loaded to delayed: ...", are not loads). Any library
+    # from outside the bundle and the system is a problem.
+    grep -E "^dyld\[[0-9]+\]: " | sed -E 's/^dyld\[[0-9]+\]: (<[0-9A-Fa-f-]+> )?//' | grep "^/" |
+        grep -vE "^(/usr/lib/|/System/|/Library/Apple/|$app/)" || true
 }
 if ! out="$(DYLD_PRINT_LIBRARIES=1 "$app/Contents/MacOS/hdrx-cli" --version 2>&1)"; then
     echo "$out" >&2

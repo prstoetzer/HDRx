@@ -9,6 +9,9 @@
   files; once libusb is upgraded that folder is gone, and CMake stopped there.
 - The build checks that every library in the app runs on the macOS version
   the app says it needs.
+- On macOS 15 the build stopped at its check of what the app loads: dyld
+  writes its log lines differently there, and the check took every library
+  for one from outside the app.
 - Retina displays: the interface was drawn at half size in one corner,
   clipped, and clicks landed beside what they pointed at. The drawing is now
   scaled to the display's pixels each frame, as Dear ImGui's own SDL_Renderer
