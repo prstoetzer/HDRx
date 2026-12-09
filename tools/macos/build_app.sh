@@ -183,12 +183,12 @@ if out="$(DYLD_PRINT_LIBRARIES=1 "$app/Contents/MacOS/HDRx" --check --config-dir
         echo "$bad" >&2
         die "HDRx loads the libraries above from outside the app"
     fi
-    if [ -n "$also" ] && echo "$out" | grep -q "^dyld" && ! echo "$out" | grep -q "Frameworks/libSDL3.dylib"; then
+    if [ -n "$also" ] && grep -q "^dyld" <<< "$out" && ! grep -qE "Frameworks/libSDL3(\.0)?\.dylib" <<< "$out"; then
         die "HDRx did not load the bundled SDL3"
     fi
 else
     echo "$out" | grep -v "^dyld" | tail -n 5 >&2
-    if echo "$out" | grep -q "Library not loaded"; then die "HDRx cannot find a library"; fi
+    if grep -q "Library not loaded" <<< "$out"; then die "HDRx cannot find a library"; fi
     # GitHub's macOS runners have a screen, so in a GitHub Actions build the check has to pass
     if [ "${GITHUB_ACTIONS:-}" = true ]; then die "HDRx --check failed"; fi
     echo "  (HDRx --check failed with the messages above. Over ssh, with no screen, that is expected;"
