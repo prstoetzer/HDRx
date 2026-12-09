@@ -1,0 +1,17 @@
+# build output
+/build/
+/build-*/
+/dist/
+
+# unpacked from the .xz files by tools/macos/build_app.sh
+/samples/*.cu8
+/samples/*.cs16
+
+# made by tools/testsignals/make_assets.py and tools/macos/make_icon.py
+/tools/testsignals/audio/*.wav
+/tools/testsignals/assets/
+/tools/macos/HDRx-512.png
+
+__pycache__/
+*.pyc
+.DS_Store

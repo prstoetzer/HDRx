@@ -1,0 +1,6 @@
+{
+ "format": "cs16",
+ "sample_rate": 46511.71875,
+ "center_hz": 1000000,
+ "label": "WXYZ, synthetic AM HD (MA1) test signal made with gr-nrsc5"
+}

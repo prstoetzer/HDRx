@@ -1,0 +1,121 @@
+{
+ "name": "fm_band",
+ "label": "FM band (Airspy Mini)",
+ "rate": 3000000,
+ "center_hz": 98000000.0,
+ "seconds": 36,
+ "noise_dbfs": -62,
+ "stations": [
+  {
+   "mode": "fm",
+   "freq_hz": 97100000.0,
+   "level": 0.1,
+   "args": [
+    "--call",
+    "WAAA-FM",
+    "--logo",
+    "assets/logo_WAAA.png",
+    "--art",
+    "assets/art_WAAA.jpg",
+    "--programs",
+    "2",
+    "--wav",
+    "audio/music.wav,audio/tones.wav",
+    "--snr",
+    "28",
+    "--types",
+    "rock,jazz",
+    "--titles",
+    "Rock Block|Jazz Tones",
+    "--artists",
+    "The Testers|Sweep Ensemble"
+   ]
+  },
+  {
+   "mode": "fm",
+   "freq_hz": 97500000.0,
+   "level": 0.06,
+   "args": [
+    "--programs",
+    "1",
+    "--wav",
+    "audio/music2.wav",
+    "--lsb-db",
+    "-200",
+    "--usb-db",
+    "-200"
+   ]
+  },
+  {
+   "mode": "fm",
+   "freq_hz": 98100000.0,
+   "level": 0.15,
+   "args": [
+    "--call",
+    "WBBB-FM",
+    "--logo",
+    "assets/logo_WBBB.png",
+    "--art",
+    "assets/art_WBBB.jpg",
+    "--programs",
+    "1",
+    "--wav",
+    "audio/music.wav",
+    "--snr",
+    "30",
+    "--types",
+    "news",
+    "--titles",
+    "Morning Edition",
+    "--artists",
+    "WBBB News"
+   ]
+  },
+  {
+   "mode": "fm",
+   "freq_hz": 98700000.0,
+   "level": 0.05,
+   "args": [
+    "--call",
+    "WCCC-FM",
+    "--logo",
+    "assets/logo_WCCC.png",
+    "--art",
+    "assets/art_WCCC.jpg",
+    "--programs",
+    "3",
+    "--wav",
+    "audio/music.wav,audio/tones.wav,audio/music2.wav",
+    "--snr",
+    "16",
+    "--types",
+    "classical,jazz,talk",
+    "--titles",
+    "Symphony No. 5|Late Night Jazz|Talk of the Town",
+    "--artists",
+    "Test Orchestra|Trio|Host",
+    "--bitrates",
+    "32000,24000,16000",
+    "--data-bytes",
+    "1000"
+   ]
+  },
+  {
+   "mode": "fm",
+   "freq_hz": 99100000.0,
+   "level": 0.02,
+   "args": [
+    "--programs",
+    "1",
+    "--wav",
+    "audio/music2.wav",
+    "--lsb-db",
+    "-200",
+    "--usb-db",
+    "-200"
+   ]
+  }
+ ],
+ "_out": "vt_mini",
+ "device": "airspy"
+}

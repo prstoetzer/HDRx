@@ -1,0 +1,44 @@
+{
+ "name": "am_upconv",
+ "label": "AM band via 120 MHz upconverter",
+ "rate": 3000000,
+ "center_hz": 121000000.0,
+ "seconds": 30,
+ "noise_dbfs": -75,
+ "stations": [
+  {
+   "mode": "am",
+   "freq_hz": 120980000.0,
+   "level": 0.1,
+   "args": [
+    "--call",
+    "WDDD",
+    "--logo",
+    "assets/logo_WDDD.png",
+    "--art",
+    "assets/art_WDDD.jpg",
+    "--wav",
+    "audio/music.wav",
+    "--snr",
+    "40",
+    "--titles",
+    "AM Drive Time",
+    "--artists",
+    "WDDD"
+   ]
+  },
+  {
+   "mode": "am",
+   "freq_hz": 121030000.0,
+   "level": 0.06,
+   "args": [
+    "--wav",
+    "audio/music.wav",
+    "--digital-db",
+    "-200"
+   ]
+  }
+ ],
+ "_out": "vt_mini",
+ "device": "airspy"
+}

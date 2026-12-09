@@ -1,0 +1,40 @@
+# A UI test script. Run it with a recording or a virtual receiver, for example:
+#   HDRx.app/Contents/MacOS/HDRx --iq samples/sample_1488375.cu8 --autotest tests/ui_smoke.script
+#
+# Commands, one per line:
+#   wait S                       pause S seconds
+#   waitsync S | waitname S | waitart S | waitdigital S
+#                                wait up to S seconds for HD sync, the station name, album art, digital audio
+#   tune fm|am FREQ              90.5 or 1070
+#   program N                    HD1..HD8
+#   band fm|am
+#   open diag overview|rf|signal|audio|services|data|log
+#   open settings 0..3 | open maps | open help | open scan
+#   close diag|settings|maps|help|scan|all
+#   scan | waitscan S | seek 1|-1 | preset | record
+#   blend auto|digital|analog | upconverter 0|1 | sidebar 0|1
+#   shot FILE.png                screenshot
+#   report FILE                  the diagnostics report
+#   expect name X | sync | source digital|analog|none | art | logo | programs N | stations N
+#                                logs "EXPECT ... ok" or "FAILED"
+#   quit
+wait 1
+waitsync 20
+waitname 10
+waitdigital 30
+wait 2
+expect sync
+expect source digital
+shot hdrx_smoke_main.png
+open diag overview
+wait 1
+shot hdrx_smoke_overview.png
+open diag rf
+wait 1
+shot hdrx_smoke_rf.png
+open diag audio
+wait 1
+shot hdrx_smoke_audio.png
+close all
+report hdrx_smoke_report.txt
+quit

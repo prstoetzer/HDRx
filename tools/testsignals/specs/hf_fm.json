@@ -1,0 +1,62 @@
+{
+ "name": "fm_hf",
+ "label": "FM band (HF+)",
+ "rate": 912000,
+ "center_hz": 97900000.0,
+ "seconds": 40,
+ "noise_dbfs": -62,
+ "stations": [
+  {
+   "mode": "fm",
+   "freq_hz": 97700000,
+   "level": 0.1,
+   "args": [
+    "--call",
+    "WFFF-FM",
+    "--logo",
+    "assets/logo_WFFF.png",
+    "--art",
+    "assets/art_WFFF.jpg",
+    "--programs",
+    "2",
+    "--wav",
+    "audio/music.wav,audio/tones.wav",
+    "--snr",
+    "26",
+    "--types",
+    "top_40,country",
+    "--titles",
+    "Top 40 Countdown|Country Gold",
+    "--artists",
+    "DJ Test|The Generators"
+   ]
+  },
+  {
+   "mode": "fm",
+   "freq_hz": 98100000,
+   "level": 0.12,
+   "args": [
+    "--call",
+    "WGGG-FM",
+    "--logo",
+    "assets/logo_WGGG.png",
+    "--art",
+    "assets/art_WGGG.jpg",
+    "--programs",
+    "1",
+    "--wav",
+    "audio/music.wav",
+    "--snr",
+    "30",
+    "--types",
+    "classic_rock",
+    "--titles",
+    "Classic Rock Hour",
+    "--artists",
+    "WGGG"
+   ]
+  }
+ ],
+ "_out": "vt_hf",
+ "device": "airspyhf"
+}

@@ -1,0 +1,80 @@
+{
+ "name": "am_band",
+ "label": "AM band (HF+)",
+ "rate": 192000,
+ "center_hz": 1000000.0,
+ "seconds": 60,
+ "noise_dbfs": -75,
+ "stations": [
+  {
+   "mode": "am",
+   "freq_hz": 960000.0,
+   "level": 0.1,
+   "args": [
+    "--call",
+    "WHHH",
+    "--logo",
+    "assets/logo_WHHH.png",
+    "--art",
+    "assets/art_WHHH.jpg",
+    "--wav",
+    "audio/music.wav",
+    "--snr",
+    "40",
+    "--titles",
+    "Ballgame Tonight",
+    "--artists",
+    "WHHH Sports",
+    "--types",
+    "sports"
+   ]
+  },
+  {
+   "mode": "am",
+   "freq_hz": 1000000.0,
+   "level": 0.07,
+   "args": [
+    "--wav",
+    "audio/music.wav",
+    "--digital-db",
+    "-200"
+   ]
+  },
+  {
+   "mode": "am",
+   "freq_hz": 1030000.0,
+   "level": 0.04,
+   "args": [
+    "--call",
+    "WIII",
+    "--logo",
+    "assets/logo_WIII.png",
+    "--art",
+    "assets/art_WIII.jpg",
+    "--wav",
+    "audio/music.wav",
+    "--snr",
+    "30",
+    "--titles",
+    "Traffic and Weather",
+    "--artists",
+    "WIII",
+    "--types",
+    "information"
+   ]
+  },
+  {
+   "mode": "am",
+   "freq_hz": 1070000.0,
+   "level": 0.03,
+   "args": [
+    "--wav",
+    "audio/music.wav",
+    "--digital-db",
+    "-200"
+   ]
+  }
+ ],
+ "_out": "vt_hf",
+ "device": "airspyhf"
+}

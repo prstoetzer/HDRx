@@ -1,0 +1,1 @@
+faad2 2.11.2 with nrsc5's support/faad2-hdc-support.patch applied
